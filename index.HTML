@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CRM Global Rastreamento</title>
+  <style>
+    :root{
+      --bg:#0c0c0e;            /* fundo preto */
+      --panel:#121214;         /* painéis */
+      --panel-2:#17181b;       /* painéis 2 */
+      --border:#232428;        /* borda sutil */
+      --text:#f5f5f7;          /* texto claro */
+      --muted:#c4c4c8;         /* texto secundário */
+      --brand:#ff8800;         /* laranja principal */
+      --brand-2:#ff9d2f;       /* laranja claro */
+      --brand-dark:#d96f00;    /* laranja escuro para categorias */
+      --chip:#1c1d21;          /* chips */
+      --shadow:0 10px 30px rgba(0,0,0,.45);
+      --radius:14px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;background:radial-gradient(1200px 800px at 70% -5%, #141416 0%, var(--bg) 60%), var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,"Helvetica Neue",Arial}
+
+    /* Header */
+    header{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:14px 16px;border-bottom:1px solid var(--border);position:sticky;top:0;background:linear-gradient(0deg, rgba(12,12,14,.6), rgba(12,12,14,.9));backdrop-filter:blur(8px);z-index:10}
+    .title{font-weight:800;letter-spacing:.3px}
+    .title span{color:var(--brand)}
+    .btn{background:var(--panel-2);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:10px 12px;cursor:pointer}
+    .btn:hover{border-color:#2e2f35}
+    .btn-brand{background:linear-gradient(180deg,var(--brand-2),var(--brand));border:none;color:#111;font-weight:700}
+    .btn-ghost{background:transparent;border:1px dashed var(--border)}
+
+    /* Layout */
+    main{display:grid;grid-template-columns: 320px 1fr 460px;gap:14px;padding:14px;height:calc(100% - 64px)}
+    .card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow)}
+    .pane{padding:14px;overflow:auto}
+
+    /* Sidebar (recolhível) */
+    aside{position:relative;transition:width .25s ease, padding .25s ease}
+    aside.collapsed{width:46px !important;padding:10px 6px}
+    .collapse-toggle{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;background:var(--panel-2);border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin-bottom:10px;color:var(--text);cursor:pointer}
+    aside.collapsed .hide-when-collapsed{display:none}
+    .links h3{margin:4px 0 8px;color:var(--brand)}
+    .link-row{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+    .link-row a{color:var(--brand-2);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px}
+    .copy-btn{background:#1f2024;border:1px solid var(--border);color:#eaeaea;border-radius:8px;padding:4px 8px;cursor:pointer;font-size:12px}
+    .copy-btn:hover{border-color:#2e2f35}
+
+    /* Filters / actions */
+    .field{display:grid;gap:6px;margin-bottom:10px}
+    .field label{font-size:12px;color:var(--muted)}
+    select,input,textarea{background:var(--panel-2);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:8px 10px;font:inherit}
+    .row{display:flex;align-items:center;gap:10px}
+
+    /* Table */
+    table{width:100%;border-collapse:collapse;font-size:14px}
+    th,td{border-bottom:1px solid var(--border);padding:10px;text-align:left}
+    th{position:sticky;top:0;background:var(--panel-2);z-index:1}
+    tr:hover{background:rgba(255,136,0,.06)}
+    .status{padding:4px 8px;border-radius:999px;font-size:12px;border:1px solid var(--border);background:#1a1b1f}
+    .st-novo{box-shadow:inset 0 0 0 1px rgba(255,136,0,.35)}
+    .st-contato{box-shadow:inset 0 0 0 1px rgba(255,200,120,.35)}
+    .st-qualif{box-shadow:inset 0 0 0 1px rgba(255,180,80,.35)}
+    .st-proposta{box-shadow:inset 0 0 0 1px rgba(255,150,40,.35)}
+    .st-fechado{box-shadow:inset 0 0 0 1px rgba(56,243,154,.35)}
+
+    /* Kanban (vertical) */
+    #tableView{display:none}
+    #kanbanView{display:block}
+    .kanban{display:grid;grid-template-columns:1fr;gap:12px}
+    .col{background:var(--panel-2);border:1px dashed var(--border);border-radius:12px;padding:10px;overflow:auto}
+    .col h4{margin:0 0 6px;font-size:13px;color:var(--muted)}
+    .card-lead{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:10px;margin-bottom:8px;cursor:grab}
+    .card-lead:active{cursor:grabbing}
+
+    /* Detail */
+    .detail h2{margin:6px 0 10px}
+    .small{font-size:12px;color:var(--muted)}
+
+    /* Quick messages */
+    #quickHeader{display:flex;justify-content:space-between;align-items:center}
+    #msgSearch{margin-top:6px}
+    .cat{border:1px solid #332616;background:linear-gradient(0deg,var(--brand-dark), #ff8c11);border-radius:12px;margin-top:10px;box-shadow:0 6px 18px rgba(255,136,0,.18)}
+    .cat-hd{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;color:#111;font-weight:700}
+    .cat-hd .left{display:flex;align-items:center;gap:8px}
+    .cat-hd .toggle{cursor:pointer}
+    .cat-body{padding:8px 12px 12px;background:#0f0f10;border-top:1px solid rgba(0,0,0,.25);border-bottom-left-radius:12px;border-bottom-right-radius:12px}
+    .msg-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 0}
+    .msg-row .label{color:#eee; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+
+    /* Toast */
+    .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:16px;background:#121214;border:1px solid var(--border);padding:10px 14px;border-radius:10px;color:#eaeaea;opacity:0;pointer-events:none;transition:opacity .2s}
+    .toast.show{opacity:1}
+
+    /* Modal Novo Lead */
+    #modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);align-items:center;justify-content:center}
+
+    /* Modal Editor Mensagens */
+    #msgModal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);align-items:center;justify-content:center}
+    #msgModal .box{background:var(--panel);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow);width:min(920px,94vw);max-height:90vh;overflow:auto;padding:14px}
+    .msg-item{border:1px solid var(--border);border-radius:10px;padding:10px;margin:10px 0;background:var(--panel-2)}
+    .msg-item .row-top{display:flex;gap:8px;align-items:center;margin-bottom:6px}
+    .msg-item input{flex:1}
+    .cat-block{border:1px dashed var(--border);border-radius:12px;padding:10px;margin:12px 0}
+
+    /* Responsive */
+    @media (max-width:1200px){
+      main{grid-template-columns:1fr; height:auto}
+      #kanbanView{height:auto}
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="title">CRM <span>Global Rastreamento</span></div>
+    <div></div>
+    <div class="row">
+      <button id="toggleViewBtn" class="btn">Ver Tabela</button>
+      <button class="btn-brand" onclick="openNewLeadModal()">+ Novo Lead</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Sidebar retrátil -->
+    <aside id="sidebar" class="card pane">
+      <div class="collapse-toggle" onclick="toggleSidebar()" title="Mostrar/Ocultar Links">
+        <span id="collapseIcon">🔽</span>
+        <strong>Links</strong>
+      </div>
+      <div class="hide-when-collapsed">
+        <div class="links">
+          <h3>Links rápidos</h3>
+          <div class="link-row"><a href="https://globalrastreamento2020-maker.github.io/manual/" target="_blank">Manual da Plataforma</a><button class="copy-btn" onclick="copy('https://globalrastreamento2020-maker.github.io/manual/')">📋</button></div>
+          <div class="link-row"><a href="https://globalrastreamento2020-maker.github.io/globaltecnologia/#" target="_blank">Site Oficial</a><button class="copy-btn" onclick="copy('https://globalrastreamento2020-maker.github.io/globaltecnologia/#')">📋</button></div>
+          <div class="link-row"><a href="https://globalrastreamento.net.br/" target="_blank">Plataforma Web</a><button class="copy-btn" onclick="copy('https://globalrastreamento.net.br/')">📋</button></div>
+          <div class="link-row"><a href="https://play.google.com/store/apps/details?id=com.app.globalrastreamento.net" target="_blank">App Android</a><button class="copy-btn" onclick="copy('https://play.google.com/store/apps/details?id=com.app.globalrastreamento.net')">📋</button></div>
+          <div class="link-row"><a href="https://apps.apple.com/br/app/global-manager/id6744368781" target="_blank">App iPhone</a><button class="copy-btn" onclick="copy('https://apps.apple.com/br/app/global-manager/id6744368781')">📋</button></div>
+          <div class="link-row"><a href="https://globalrastreamento2020-maker.github.io/clienteveiculos/" target="_blank">Cadastro</a><button class="copy-btn" onclick="copy('https://globalrastreamento2020-maker.github.io/clienteveiculos/')">📋</button></div>
+          <div class="link-row"><a href="https://privacy.globalrastreamento.net.br/" target="_blank">Política de Privacidade</a><button class="copy-btn" onclick="copy('https://privacy.globalrastreamento.net.br/')">📋</button></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Center: Table / Kanban -->
+    <section class="card pane">
+      <div id="tableView">
+        <table>
+          <thead>
+            <tr>
+              <th>Nome</th>
+              <th>Telefone</th>
+              <th>Cidade</th>
+              <th>Origem</th>
+              <th>Etapa</th>
+              <th>Atualizado</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="leadsTbody"></tbody>
+        </table>
+      </div>
+      <div id="kanbanView">
+        <div class="kanban" id="kanbanBoard"></div>
+      </div>
+    </section>
+
+    <!-- Right detail -->
+    <section class="card pane detail">
+      <h2>Detalhes do lead</h2>
+      <div id="detailEmpty" class="small">Selecione um lead para ver e editar os dados.</div>
+      <div id="detail" style="display:none">
+        <div class="row" style="justify-content:space-between;align-items:center">
+          <div>
+            <div id="dName" style="font-weight:700;font-size:18px"></div>
+            <div class="small" id="dUpdated"></div>
+          </div>
+          <div class="row">
+            <button class="btn-brand" onclick="saveLeadEdits()">Salvar</button>
+            <button class="btn" style="border-color:#3b1f1f;color:#ffbcbc" onclick="deleteLead()">Excluir</button>
+          </div>
+        </div>
+
+        <div class="row" style="gap:14px;flex-wrap:wrap;margin-top:8px">
+          <div class="field" style="flex:1 1 180px"><label>Telefone</label><input id="dPhone"></div>
+          <div class="field" style="flex:1 1 160px"><label>Cidade</label><input id="dCity"></div>
+          <div class="field" style="flex:1 1 160px"><label>Origem</label><input id="dOrigin" placeholder="WhatsApp, Site, Indicação…"></div>
+          <div class="field" style="flex:1 1 160px"><label>Etapa</label>
+            <select id="dStage">
+              <option value="novo">Novo</option>
+              <option value="contato">Contato</option>
+              <option value="qualificacao">Qualificação</option>
+              <option value="proposta">Proposta</option>
+              <option value="fechado">Fechado</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field"><label>Notas</label><textarea id="dNotes" rows="4"></textarea></div>
+
+        <div id="quickHeader">
+          <h3 style="margin:8px 0 6px;color:var(--brand)">Mensagens rápidas</h3>
+          <div class="row">
+            <input id="msgSearch" placeholder="Buscar mensagem… (ex: pix, instalação)" style="width:240px">
+            <button class="btn" onclick="openMsgEditor()" title="Editar categorias e textos">✏️ Editar</button>
+            <button class="btn-ghost" onclick="quickNewCategory()" title="Nova categoria rápida">+ Nova categoria</button>
+          </div>
+        </div>
+        <div id="quickMsgs"></div>
+
+        <h3 style="margin:10px 0 6px;color:var(--brand)">Calculadora Plano Frota</h3>
+        <div class="row" style="gap:8px;flex-wrap:wrap">
+          <div class="field" style="flex:1 1 160px"><label>🚗 Quantidade de veículos</label><input id="calcQty" type="number" min="1" value="1" oninput="updateCalc()"></div>
+          <div class="field" style="flex:1 1 160px"><label>📦 Incluir kit (R$150 por veículo)</label>
+            <select id="calcKit" onchange="updateCalc()"><option value="nao">Não</option><option value="sim">Sim</option></select>
+          </div>
+        </div>
+        <div id="calcOut" class="small" style="margin-top:6px"></div>
+        <div class="row" style="margin-top:6px">
+          <button class="copy-btn" onclick="copyCalc()">📋 Copiar proposta</button>
+        </div>
+
+        <h3 style="margin:10px 0 6px;color:var(--brand)">Histórico</h3>
+        <div class="row">
+          <input id="quickNote" placeholder="Adicionar observação e Enter" style="flex:1">
+          <button class="btn" onclick="addQuickNote()">+ Adicionar</button>
+        </div>
+        <div id="dTimeline" class="small" style="margin-top:8px; max-height:180px; overflow:auto"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal Novo Lead -->
+  <div id="modal">
+    <div class="card" style="width:min(560px,92vw);padding:14px">
+      <h3 style="margin:4px 0 12px;color:var(--brand)">Novo lead</h3>
+      <div class="row" style="gap:12px;flex-wrap:wrap">
+        <div class="field" style="flex:1 1 240px"><label>Nome</label><input id="mName" placeholder="Ex.: João Silva"></div>
+        <div class="field" style="flex:1 1 200px"><label>Telefone (somente números)</label><input id="mPhone" placeholder="5599999999999"></div>
+        <div class="field" style="flex:1 1 200px"><label>Cidade</label><input id="mCity" placeholder="Ex.: Paulo Afonso/BA"></div>
+        <div class="field" style="flex:1 1 200px"><label>Origem</label><input id="mOrigin" placeholder="WhatsApp, Site, Indicação"></div>
+      </div>
+      <div class="row" style="justify-content:flex-end;margin-top:10px">
+        <button class="btn" onclick="closeModal()">Cancelar</button>
+        <button class="btn-brand" onclick="createLead()">Salvar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Editor de Mensagens -->
+  <div id="msgModal">
+    <div class="box">
+      <div class="row" style="justify-content:space-between;align-items:center">
+        <h3 style="margin:0;color:var(--brand)">Editar mensagens rápidas</h3>
+        <div class="row">
+          <button class="btn-ghost" onclick="addCategory()">+ Nova categoria</button>
+          <button class="btn-brand" onclick="saveMsgEditor()">Salvar</button>
+          <button class="btn" onclick="closeMsgEditor()">Fechar</button>
+        </div>
+      </div>
+      <div id="msgEditorList" style="margin-top:10px"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast">✅ Copiado!</div>
+
+  <footer style="text-align:center;padding:10px;color:var(--muted)">Dados locais no navegador (localStorage). Pronto para publicar no GitHub Pages.</footer>
+
+  <script>
+    // ====== Estado local ======
+    const LS_KEY = 'grt_crm_leads_v3';
+    const LS_TIMELINE = 'grt_crm_timeline_v3';
+    const LS_META = 'grt_crm_meta_v3';
+    const LS_MSGS = 'grt_crm_msgs_v2cats';
+
+    let leads = load(LS_KEY) || [];
+    let timeline = load(LS_TIMELINE) || {}; // {id:[{t,text}]}
+    let meta = load(LS_META) || { view:'kanban', sidebar:'open', expCats: [] }; // padrão KANBAN e sidebar aberta
+    let cats = load(LS_MSGS) || defaultCategories();
+
+    // Merge automático de novas categorias por cid (para quem já usava versões anteriores)
+    cats = mergeDefaultCategories(cats, defaultCategories());
+
+    let currentId = null;
+
+    function saveAll(){ localStorage.setItem(LS_KEY, JSON.stringify(leads)); localStorage.setItem(LS_TIMELINE, JSON.stringify(timeline)); localStorage.setItem(LS_META, JSON.stringify(meta)); localStorage.setItem(LS_MSGS, JSON.stringify(cats)); }
+    function load(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null } }
+
+    // ====== Util ======
+    function id(){ return Math.random().toString(36).slice(2,10) }
+    function fmtDate(ts){ if(!ts) return '—'; const d=new Date(ts); return d.toLocaleString(); }
+    function escapeHTML(s){ return (s||'').toString().replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#039;"}[m])) }
+    function toast(){ const el=document.getElementById('toast'); el.classList.add('show'); setTimeout(()=>el.classList.remove('show'), 1600) }
+
+    // ====== Sidebar ======
+    const sidebar = document.getElementById('sidebar');
+    function applySidebar(){ if(meta.sidebar==='closed'){ sidebar.classList.add('collapsed'); document.getElementById('collapseIcon').textContent='▶️'; } else { sidebar.classList.remove('collapsed'); document.getElementById('collapseIcon').textContent='🔽'; } }
+    function toggleSidebar(){ meta.sidebar = (meta.sidebar==='closed') ? 'open' : 'closed'; applySidebar(); saveAll(); }
+
+    // ====== Links / Copiar ======
+    function copy(text){ navigator.clipboard.writeText(text).then(()=>toast()); }
+
+    // ====== Import/Export ======
+    document.getElementById('importFile')?.addEventListener('change', onImportFile);
+    function exportJSON(){ const data = {leads, timeline, msgs:cats, meta}; download('crm_global.json', JSON.stringify(data,null,2)); }
+    function onImportFile(e){ const f=e.target.files[0]; if(!f) return; const r=new FileReader(); r.onload=()=>{ try{ const obj=JSON.parse(r.result); if(obj.leads) leads=obj.leads; if(obj.timeline) timeline=obj.timeline; if(obj.msgs) cats=obj.msgs; if(obj.meta) meta=obj.meta; saveAll(); render(); alert('Importado com sucesso!'); }catch(err){ alert('Arquivo inválido.'); } }; r.readAsText(f); }
+    function download(filename, text){ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([text],{type:'text/plain'})); a.download=filename; a.click(); URL.revokeObjectURL(a.href); }
+
+    // ====== Busca/Filtro ======
+    const search = document.getElementById('search');
+    search?.addEventListener('input', debounce(render, 200));
+    document.addEventListener('keydown', (e)=>{ if((e.ctrlKey||e.metaKey) && e.key==='/'){ e.preventDefault(); search?.focus(); } });
+
+    // ====== Render Tabela ======
+    function renderTable(data){
+      const tbody=document.getElementById('leadsTbody');
+      tbody.innerHTML = data.map(l=>`
+        <tr>
+          <td><strong class="link" onclick="selectLead('${l.id}')">${escapeHTML(l.name)}</strong></td>
+          <td>${escapeHTML(maskPhone(l.phone))}</td>
+          <td>${escapeHTML(l.city||'')}</td>
+          <td>${escapeHTML(l.origin||'')}</td>
+          <td>${badge(l.stage)}</td>
+          <td>${fmtDate(l.updated)}</td>
+          <td><button class="btn" onclick="selectLead('${l.id}')">Abrir</button></td>
+        </tr>`).join('') || `<tr><td colspan="7" class="small">Nenhum lead.</td></tr>`;
+    }
+
+    function badge(stage){
+      const map={novo:'st-novo',contato:'st-contato',qualificacao:'st-qualif',proposta:'st-proposta',fechado:'st-fechado'};
+      const label={novo:'Novo',contato:'Contato',qualificacao:'Qualificação',proposta:'Proposta',fechado:'Fechado'};
+      return `<span class="status ${map[stage]}">${label[stage]}</span>`
+    }
+
+    // ====== Render Kanban (vertical) ======
+    function renderKanban(data){
+      const cols=[
+        {key:'novo',label:'Novo'},
+        {key:'contato',label:'Contato'},
+        {key:'qualificacao',label:'Qualificação'},
+        {key:'proposta',label:'Proposta'},
+        {key:'fechado',label:'Fechado'}
+      ];
+      const board=document.getElementById('kanbanBoard');
+      board.innerHTML='';
+      cols.forEach(c=>{
+        const col=document.createElement('div'); col.className='col'; col.dataset.stage=c.key; col.innerHTML=`<h4>${c.label}</h4>`;
+        col.ondragover=(e)=>e.preventDefault();
+        col.ondrop=(e)=>{ e.preventDefault(); const id=e.dataTransfer.getData('text/plain'); moveToStage(id,c.key); };
+        data.filter(l=>l.stage===c.key).forEach(l=>{
+          const card=document.createElement('div'); card.className='card-lead'; card.draggable=true; card.id='card_'+l.id;
+          card.ondragstart=(e)=> e.dataTransfer.setData('text/plain', l.id);
+          card.innerHTML=`
+            <div class="row" style="justify-content:space-between"><strong>${escapeHTML(l.name)}</strong><span class="small">${escapeHTML(l.city||'')}</span></div>
+            <div class="small" style="opacity:.9">${escapeHTML(l.origin||'')}</div>
+            <div class="row" style="margin-top:6px">
+              <button class="btn" onclick="selectLead('${l.id}')">Abrir</button>
+            </div>`;
+          col.appendChild(card);
+        });
+        board.appendChild(col);
+      });
+    }
+
+    function moveToStage(idLead, stage){ const l=leads.find(x=>x.id===idLead); if(!l) return; const prev=l.stage; l.stage=stage; l.updated=Date.now(); if(prev==='novo' && stage!=='novo' && !l.firstTs) l.firstTs=Date.now(); addTimeline(idLead, `Etapa: ${prev} ➜ ${stage}`); saveAll(); render(); if(currentId===idLead) selectLead(idLead); }
+
+    // ====== Filtro geral ======
+    function filterLeads(){
+      const q=(search && search.value||'').trim().toLowerCase();
+      return leads.filter(l=>{
+        let ok=true;
+        if(q){ const s=(l.name+' '+l.phone+' '+(l.city||'')+' '+(l.notes||'')).toLowerCase(); ok=ok && s.includes(q); }
+        return ok;
+      }).sort((a,b)=>b.updated-a.updated);
+    }
+
+    // ====== Render geral ======
+    function render(){
+      const data=filterLeads();
+      if(meta.view==='table'){ document.getElementById('tableView').style.display='block'; document.getElementById('kanbanView').style.display='none'; document.getElementById('toggleViewBtn').textContent='Ver Kanban'; renderTable(data); }
+      else { document.getElementById('tableView').style.display='none'; document.getElementById('kanbanView').style.display='block'; document.getElementById('toggleViewBtn').textContent='Ver Tabela'; renderKanban(data); }
+      renderQuickMsgs();
+      applySidebar();
+      updateCalc();
+      saveAll();
+    }
+
+    document.getElementById('toggleViewBtn').onclick=()=>{ meta.view = meta.view==='table' ? 'kanban' : 'table'; render(); };
+
+    // ====== Detalhe ======
+    function selectLead(id){ currentId=id; const l=leads.find(x=>x.id===id); if(!l) return; document.getElementById('detailEmpty').style.display='none'; document.getElementById('detail').style.display='block'; document.getElementById('dName').textContent=l.name; document.getElementById('dUpdated').textContent='Atualizado: '+fmtDate(l.updated); document.getElementById('dPhone').value=l.phone||''; document.getElementById('dCity').value=l.city||''; document.getElementById('dOrigin').value=l.origin||''; document.getElementById('dStage').value=l.stage||'novo'; document.getElementById('dNotes').value=l.notes||''; const tl=timeline[id]||[]; document.getElementById('dTimeline').innerHTML = tl.map(it=>`<div><span class='small'>${fmtDate(it.t)}</span> — ${escapeHTML(it.text)}</div>`).join('') || '<div class="small">Sem eventos.</div>'; }
+    function saveLeadEdits(){ if(!currentId) return; const l=leads.find(x=>x.id===currentId); const prev=l.stage; l.phone=document.getElementById('dPhone').value.trim(); l.city=document.getElementById('dCity').value.trim(); l.origin=document.getElementById('dOrigin').value.trim(); l.stage=document.getElementById('dStage').value; l.notes=document.getElementById('dNotes').value.trim(); l.updated=Date.now(); if(prev==='novo' && l.stage!=='novo' && !l.firstTs) l.firstTs=Date.now(); addTimeline(l.id,'Lead atualizado'); if(prev!==l.stage) addTimeline(l.id, `Etapa: ${prev} ➜ ${l.stage}`); saveAll(); render(); selectLead(l.id); }
+    function deleteLead(){ if(!currentId) return; const l=leads.find(x=>x.id===currentId); if(!l) return; if(confirm(`Excluir lead ${l.name}?`)){ leads=leads.filter(x=>x.id!==currentId); delete timeline[currentId]; currentId=null; saveAll(); render(); document.getElementById('detail').style.display='none'; document.getElementById('detailEmpty').style.display='block'; } }
+    function addTimeline(id, text){ (timeline[id]=timeline[id]||[]).unshift({t:Date.now(), text}); }
+    function addQuickNote(){ if(!currentId) return; const input=document.getElementById('quickNote'); const v=input.value.trim(); if(!v) return; addTimeline(currentId,v); input.value=''; saveAll(); selectLead(currentId); }
+
+    // ====== Mensagens por Categorias ======
+    function defaultCategories(){
+      return [
+        // Nova categoria no topo
+        {cid:'atendimento', label:'Atendimento Rápido', items:[
+          {mid:id(), label:'Boas-vindas', text:'Olá! 👋 Seja bem-vindo à Global Rastreamento.'},
+          {mid:id(), label:'Já possui rastreador?', text:'Você já possui rastreador instalado no veículo?'},
+          {mid:id(), label:'Interesse em planos', text:'Deseja conhecer nossos planos e valores?'},
+          {mid:id(), label:'Enviar links?', text:'Posso enviar os links para acesso à plataforma e manual?'}
+        ]},
+
+        {cid:'apresentacao', label:'Apresentação', items:[{mid:id(), label:'Apresentação Global', text:`Olá! 👋 Aqui é da **Global Rastreamento Tecnologia**.\nOferecemos rastreamento inteligente com *autonomia total* via web e aplicativo, sem central 24h.`}]},
+        {cid:'planos', label:'Planos e Valores', items:[{mid:id(), label:'Resumo de planos', text:`💰 *Planos e Valores*\n1) *Individual* – Kit R$150 + R$30/mês\n2) *Avulso* – R$20/mês (já possui rastreador)\n3) *Frota* – R$30 a R$10 por veículo (conforme quantidade)\nObs.: reajuste anual.`}]},
+        {cid:'envio', label:'Envio Correios/SEDEX', items:[{mid:id(), label:'Envio nacional', text:`🚚 Enviamos para todo o Brasil por *Correios/SEDEX*. O cliente pode instalar por conta própria com nosso suporte remoto, ou com técnico indicado.`}]},
+        {cid:'instalacao', label:'Instalação / Técnicos', items:[{mid:id(), label:'Técnicos indicados', text:`🔧 A Global não realiza instalação, mas indicamos técnicos em Paulo Afonso – BA:\n• Junior: https://wa.me/5575991331288\n• Neto: https://wa.me/5575992111557\n• Alan: https://wa.me/557532813473`}]},
+        {cid:'proposta', label:'Proposta', items:[{mid:id(), label:'Texto de proposta', text:`📄 *Proposta Global Rastreamento*\nInclui acesso web + app, alertas inteligentes e relatórios. Posso enviar no e-mail? Tem preferência de plano/quantidade?`}]},
+        {cid:'pagamento', label:'Pagamento / Pix', items:[{mid:id(), label:'Pix e instruções', text:`💳 Pagamento via *Pix*: 75 98819-0527 (Banco Cora – GLOBAL RASTREAMENTO).\nApós pagar, por favor envie o comprovante aqui.`}]},
+        {cid:'links', label:'Links úteis', items:[{mid:id(), label:'Manual e apps', text:`🔗 Links úteis\nManual: https://globalrastreamento2020-maker.github.io/manual/\nPlataforma: https://globalrastreamento.net.br/\nAndroid: https://play.google.com/store/apps/details?id=com.app.globalrastreamento.net\niPhone: https://apps.apple.com/br/app/global-manager/id6744368781`}]},
+
+        // Novas categorias v2.4
+        {cid:'posvenda', label:'Pós-venda', items:[
+          {mid:id(), label:'Boas-vindas após ativação', text:'👋 Olá! Tudo certo com o rastreador? Estamos felizes por ter você com a Global Rastreamento. Qualquer dúvida, estamos à disposição no suporte técnico remoto.'},
+          {mid:id(), label:'Pedido de feedback', text:'🚀 Gostaríamos de saber sua experiência com o sistema de rastreamento. Seu retorno nos ajuda a melhorar cada vez mais!'}
+        ]},
+        {cid:'suporte', label:'Suporte Técnico', items:[
+          {mid:id(), label:'Primeiro contato de suporte', text:'🧰 Olá! Aqui é o suporte técnico da Global Rastreamento. Descreva brevemente o problema para orientarmos o procedimento.'},
+          {mid:id(), label:'Verificação de sinal', text:'📶 Vamos verificar o status do dispositivo. Confirme se o veículo está em área com cobertura e se o rastreador está ligado.'}
+        ]},
+        {cid:'renovacao', label:'Renovação de Plano', items:[
+          {mid:id(), label:'Aviso de vencimento', text:'⏰ Lembrete: sua licença Global Rastreamento vence em breve. Deseja renovar para continuar com o acompanhamento em tempo real e relatórios inteligentes?'},
+          {mid:id(), label:'Confirmação de renovação', text:'✅ Renovação confirmada! Obrigado por continuar com a Global Rastreamento. Seu acesso permanecerá ativo normalmente, sem nova instalação.'}
+        ]},
+        {cid:'treinamento', label:'Treinamento e Dicas', items:[
+          {mid:id(), label:'Tutorial rápido', text:'💡 Acesse nosso manual com vídeos explicativos: https://globalrastreamento2020-maker.github.io/manual/ — aprenda relatórios, alertas e o app mobile.'},
+          {mid:id(), label:'Dica de segurança', text:'🔒 Dica Global: ative alertas de ignição e cerca eletrônica para maior controle da sua frota.'}
+        ]}
+      ];
+    }
+
+    function mergeDefaultCategories(current, defaults){
+      const existingCids = new Set(current.map(c=>c.cid));
+      defaults.forEach(dc=>{ if(!existingCids.has(dc.cid)) current.push(dc); });
+      return current;
+    }
+
+    function renderQuickMsgs(){
+      const wrap=document.getElementById('quickMsgs');
+      const q=(document.getElementById('msgSearch')?.value||'').toLowerCase();
+      if(!meta.expCats || !Array.isArray(meta.expCats)) meta.expCats = cats.map(c=>c.cid);
+
+      wrap.innerHTML = cats.map(cat=>{
+        const items = cat.items.filter(it=> !q || (it.label+" "+it.text).toLowerCase().includes(q));
+        if(items.length===0) return '';
+        const open = meta.expCats.includes(cat.cid);
+        return `
+          <div class="cat">
+            <div class="cat-hd" style="background:linear-gradient(0deg,var(--brand-dark), #ff931f)">
+              <div class="left"><span class="toggle" onclick="toggleCat('${cat.cid}')">${open?'🔽':'▶️'}</span> ${escapeHTML(cat.label)} <span class="small" style="margin-left:6px;color:#111;opacity:.8">(${items.length})</span></div>
+              <div class="row">
+                <button class="btn-ghost" onclick="addMsgInCat('${cat.cid}')">+ Mensagem</button>
+              </div>
+            </div>
+            ${open?`
+              <div class="cat-body">
+                ${items.map(it=>`
+                  <div class="msg-row">
+                    <div class="label">${escapeHTML(it.label)}</div>
+                    <button class="copy-btn" onclick="copyMsg('${cat.cid}','${it.mid}')">📋 Copiar</button>
+                  </div>`).join('')}
+              </div>`:''}
+          </div>`;
+      }).join('') || '<div class="small">Nenhuma mensagem encontrada.</div>';
+      document.getElementById('msgSearch')?.addEventListener('input', debounce(()=>renderQuickMsgs(), 150));
+    }
+
+    function toggleCat(cid){ const i=meta.expCats.indexOf(cid); if(i>=0) meta.expCats.splice(i,1); else meta.expCats.push(cid); saveAll(); renderQuickMsgs(); }
+    function copyMsg(cid, mid){ const c=cats.find(x=>x.cid===cid); if(!c) return; const m=c.items.find(y=>y.mid===mid); if(!m) return; copy(m.text); }
+    function addMsgInCat(cid){ const c=cats.find(x=>x.cid===cid); if(!c) return; c.items.push({mid:id(), label:'Nova mensagem', text:''}); saveAll(); renderQuickMsgs(); }
+    function quickNewCategory(){ cats.push({cid:id(), label:'Nova categoria', items:[]}); meta.expCats.push(cats[cats.length-1].cid); saveAll(); renderQuickMsgs(); }
+
+    // ====== Editor de mensagens (modal) ======
+    function openMsgEditor(){ const list=document.getElementById('msgEditorList'); list.innerHTML = cats.map((c,ci)=>catEditorHTML(c,ci)).join(''); document.getElementById('msgModal').style.display='flex'; }
+    function closeMsgEditor(){ document.getElementById('msgModal').style.display='none'; }
+    function saveMsgEditor(){ saveAll(); renderQuickMsgs(); closeMsgEditor(); }
+    function addCategory(){ cats.push({cid:id(), label:'Nova categoria', items:[]}); saveMsgEditor(); openMsgEditor(); }
+    function delCategory(ci){ if(!confirm('Excluir categoria e todas as mensagens?')) return; cats.splice(ci,1); saveMsgEditor(); openMsgEditor(); }
+    function addMsg(ci){ cats[ci].items.push({mid:id(), label:'Nova mensagem', text:''}); saveMsgEditor(); openMsgEditor(); }
+    function delMsg(ci, mi){ cats[ci].items.splice(mi,1); saveMsgEditor(); openMsgEditor(); }
+    function onCatLabel(ci, v){ cats[ci].label=v; }
+    function onMsgLabel(ci, mi, v){ cats[ci].items[mi].label=v; }
+    function onMsgText(ci, mi, v){ cats[ci].items[mi].text=v; }
+
+    function catEditorHTML(c,ci){
+      return `<div class='cat-block'>
+        <div class='row' style='justify-content:space-between;align-items:center;margin-bottom:6px'>
+          <input value='${escapeHTML(c.label)}' oninput='onCatLabel(${ci}, this.value)' placeholder='Nome da categoria' style='flex:1'>
+          <div class='row'>
+            <button class='btn-ghost' onclick='addMsg(${ci})'>+ Mensagem</button>
+            <button class='btn' onclick='delCategory(${ci})' style='color:#ffbcbc'>Excluir categoria</button>
+          </div>
+        </div>
+        ${c.items.map((m,mi)=> `
+          <div class='msg-item'>
+            <div class='row-top'>
+              <input value='${escapeHTML(m.label)}' oninput='onMsgLabel(${ci},${mi}, this.value)' placeholder='Título da mensagem'>
+              <button class='btn' onclick='delMsg(${ci},${mi})'>Excluir</button>
+            </div>
+            <textarea rows='4' oninput='onMsgText(${ci},${mi}, this.value)'>${escapeHTML(m.text)}</textarea>
+          </div>`).join('')}
+      </div>`
+    }
+
+    // ====== Calculadora Frota ======
+    function pricePerVehicle(q){ if(q<=1) return 30; if(q<=10) return 20; if(q<=20) return 15; return 10; }
+    function updateCalc(){ const q=parseInt(document.getElementById('calcQty').value||'1',10); const kit=document.getElementById('calcKit').value==='sim'; const p=pricePerVehicle(q); const mensal=q*p; const kitTotal=kit? q*150 : 0; document.getElementById('calcOut').innerHTML = `💰 <b>R$ ${p.toFixed(2)}</b> por veículo • <b>Total mensal: R$ ${mensal.toFixed(2)}</b>${kit?` • Kit: R$ ${kitTotal.toFixed(2)}`:''}`; }
+    function calcMsg(){ const q=parseInt(document.getElementById('calcQty').value||'1',10); const kit=document.getElementById('calcKit').value==='sim'; const p=pricePerVehicle(q); const mensal=q*p; const kitTotal=kit? q*150 : 0; return `🚗 *Plano Frota Global Rastreamento*\nQuantidade: ${q} veículo(s)\nValor: R$ ${p.toFixed(2)} por veículo → Total: R$ ${mensal.toFixed(2)}/mês${kit?`\nKit opcional (R$150): R$ ${kitTotal.toFixed(2)}`:''}\nPagamento via Pix: 75 98819-0527 (Banco Cora – GLOBAL RASTREAMENTO).`; }
+    function copyCalc(){ copy(calcMsg()); }
+
+    // ====== Helpers ======
+    function maskPhone(p){ const s=(''+p).replace(/\D/g,''); if(s.length<10) return p; return `+${s.slice(0,-11)} (${s.slice(-11,-9)}) ${s.slice(-9,-4)}-${s.slice(-4)}` }
+
+    // ====== Modal Lead ======
+    function openNewLeadModal(){ document.getElementById('modal').style.display='flex'; document.getElementById('mName').focus(); }
+    function closeModal(){ document.getElementById('modal').style.display='none'; }
+    function createLead(){ const name=document.getElementById('mName').value.trim(); const phone=document.getElementById('mPhone').value.trim(); if(!name||!phone){ alert('Nome e telefone são obrigatórios.'); return; } const city=document.getElementById('mCity').value.trim(); const origin=document.getElementById('mOrigin').value.trim(); const now=Date.now(); const lead={id:id(), name, phone, city, origin, stage:'novo', notes:'', created:now, updated:now}; leads.unshift(lead); addTimeline(lead.id,'Lead criado'); saveAll(); closeModal(); render(); selectLead(lead.id); }
+
+    // ====== Debounce ======
+    function debounce(fn, ms){ let t; return (...a)=>{ clearTimeout(t); t=setTimeout(()=>fn(...a), ms); } }
+
+    // ====== Inicial ======
+    if(leads.length===0){
+      const now=Date.now();
+      leads=[
+        {id:id(), name:'João Carvalho', phone:'5571999999999', city:'Salvador/BA', origin:'WhatsApp', stage:'novo', notes:'Campanha BA', created:now-4*3600e3, updated:now-4*3600e3},
+        {id:id(), name:'TransLog LTDA', phone:'5511999999999', city:'São Paulo/SP', origin:'Indicação', stage:'qualificacao', notes:'+25 veículos', created:now-26*3600e3, updated:now-26*3600e3},
+        {id:id(), name:'Rápido Norte', phone:'5548999999999', city:'Florianópolis/SC', origin:'Instagram', stage:'proposta', notes:'Aguardando retorno', created:now-3*24*3600e3, updated:now-3*24*3600e3}
+      ];
+    }
+
+    document.getElementById('toggleViewBtn').onclick=()=>{ meta.view = meta.view==='table' ? 'kanban' : 'table'; render(); };
+
+    render();
+  </script>
+</body>
+</html>
